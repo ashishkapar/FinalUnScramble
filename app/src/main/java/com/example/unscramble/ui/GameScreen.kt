@@ -82,15 +82,18 @@ fun GameScreen(
             style = typography.titleLarge,
         )
         GameLayout(
-            currentWord = gameUIState.currentScrambledWord,
+            currentScrambledWord = gameUIState.currentScrambledWord,
             userGuess = gameViewModel.userGuess,
             onValueChange = {
                 gameViewModel.updateUserGuess(it)
             },
+            isGuessWrong = gameUIState.isGuessedWordWrong,
+            onKeyboardDone = {gameViewModel.checkUserGuess()},
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(mediumPadding)
+                .padding(mediumPadding),
+            wordCount = gameUIState.currentWordCount
         )
         Column(
             modifier = Modifier
@@ -102,7 +105,7 @@ fun GameScreen(
 
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { }
+                onClick = { gameViewModel.checkUserGuess() }
             ) {
                 Text(
                     text = stringResource(R.string.submit),
@@ -111,7 +114,7 @@ fun GameScreen(
             }
 
             OutlinedButton(
-                onClick = { },
+                onClick = {gameViewModel.skipWord() },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -121,7 +124,7 @@ fun GameScreen(
             }
         }
 
-        GameStatus(score = 0, modifier = Modifier.padding(20.dp))
+        GameStatus(score = gameUIState.score, modifier = Modifier.padding(20.dp))
     }
 }
 
@@ -142,8 +145,11 @@ fun GameStatus(score: Int, modifier: Modifier = Modifier) {
 fun GameLayout(
     userGuess: String,
     onValueChange: (String)-> Unit,
-    currentWord:String,
-    modifier: Modifier = Modifier
+    currentScrambledWord:String,
+    onKeyboardDone: ()-> Unit,
+    modifier: Modifier = Modifier,
+    isGuessWrong: Boolean,
+    wordCount: Int
 ) {
     val mediumPadding = dimensionResource(R.dimen.padding_medium)
 
@@ -162,12 +168,12 @@ fun GameLayout(
                     .background(colorScheme.surfaceTint)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
                     .align(alignment = Alignment.End),
-                text = stringResource(R.string.word_count, 0),
+                text = stringResource(R.string.word_count, wordCount),
                 style = typography.titleMedium,
                 color = colorScheme.onPrimary
             )
             Text(
-                text = currentWord,
+                text = currentScrambledWord,
                 style = typography.displayMedium
             )
             Text(
@@ -186,13 +192,20 @@ fun GameLayout(
                     disabledContainerColor = colorScheme.surface,
                 ),
                 onValueChange = onValueChange,
-                label = { Text(stringResource(R.string.enter_your_word)) },
-                isError = false,
+                label = {
+                    if (isGuessWrong){
+                        Text(stringResource(R.string.wrong_guess))
+                    }
+                    else{
+                        Text(stringResource(R.string.enter_your_word))
+                    }
+                },
+                isError = isGuessWrong,
                 keyboardOptions = KeyboardOptions.Default.copy(
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(
-                    onDone = { }
+                    onDone = { onKeyboardDone() }
                 )
             )
         }
